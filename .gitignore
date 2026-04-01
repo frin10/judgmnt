@@ -1,0 +1,7 @@
+env/
+__pycache__/
+*.pyc
+
+data/vectorstore/
+data/pdf/
+data/json/

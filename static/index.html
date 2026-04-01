@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lex — Kerala High Court Legal AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── DESIGN TOKENS ─────────────────────────────────── */
+    :root {
+      --serif:  'Playfair Display', Georgia, serif;
+      --sans:   'Inter', system-ui, sans-serif;
+      --mono:   'IBM Plex Mono', monospace;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --transition: 220ms cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ─── DARK THEME ────────────────────────────────────── */
+    [data-theme="dark"] {
+      --bg-base:      #0d0e12;
+      --bg-surface:   #13151c;
+      --bg-elevated:  #1a1d27;
+      --bg-input:     #1e2130;
+      --border:       rgba(255,255,255,.07);
+      --border-focus: rgba(212,175,85,.5);
+      --text-primary:   #e8e3d5;
+      --text-secondary: rgba(232,227,213,.55);
+      --text-muted:     rgba(232,227,213,.3);
+      --gold:          #d4af55;
+      --gold-dim:      rgba(212,175,85,.15);
+      --gold-glow:     rgba(212,175,85,.08);
+      --red:           #c0392b;
+      --green:         #27ae60;
+      --amber:         #e67e22;
+      --blue:          #2980b9;
+      --user-bubble:   #1e2130;
+      --ai-bubble:     #13151c;
+      --scrollbar-bg:  #1a1d27;
+      --scrollbar-thumb: rgba(212,175,85,.25);
+    }
+
+    /* ─── LIGHT THEME ───────────────────────────────────── */
+    [data-theme="light"] {
+      --bg-base:      #f5f2eb;
+      --bg-surface:   #fffdf7;
+      --bg-elevated:  #fff;
+      --bg-input:     #fff;
+      --border:       rgba(0,0,0,.1);
+      --border-focus: rgba(139,101,24,.5);
+      --text-primary:   #1a1714;
+      --text-secondary: rgba(26,23,20,.55);
+      --text-muted:     rgba(26,23,20,.35);
+      --gold:          #8b6518;
+      --gold-dim:      rgba(139,101,24,.1);
+      --gold-glow:     rgba(139,101,24,.05);
+      --red:           #c0392b;
+      --green:         #1e8449;
+      --amber:         #b7770d;
+      --blue:          #1a5276;
+      --user-bubble:   #ebe8df;
+      --ai-bubble:     #fff;
+      --scrollbar-bg:  #ebe8df;
+      --scrollbar-thumb: rgba(139,101,24,.3);
+    }
+
+    /* ─── RESET ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { height: 100%; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ─── SCROLLBAR ──────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--scrollbar-bg); }
+    ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+
+    /* ─── HEADER ─────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo-glyph {
+      width: 36px; height: 36px;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--serif);
+      font-size: 18px;
+      color: var(--gold);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .brand { font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--text-primary); letter-spacing: .02em; }
+    .brand span { font-size: 11px; font-family: var(--sans); font-weight: 400; color: var(--text-muted); display: block; letter-spacing: .08em; text-transform: uppercase; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    .status-badge {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 11px; font-family: var(--mono); color: var(--text-secondary);
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    .status-dot.offline { background: var(--red); animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+    .theme-toggle {
+      width: 36px; height: 36px;
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; transition: all var(--transition); color: var(--text-secondary);
+    }
+    .theme-toggle:hover { border-color: var(--gold); color: var(--gold); }
+
+    .btn-new {
+      padding: 7px 14px;
+      background: var(--gold-dim); border: 1px solid var(--gold); border-radius: 8px;
+      color: var(--gold); font-family: var(--sans); font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all var(--transition); letter-spacing: .03em;
+    }
+    .btn-new:hover { background: var(--gold); color: var(--bg-base); }
+
+    /* ─── MAIN LAYOUT ────────────────────────────────────── */
+    main { flex: 1; display: flex; overflow: hidden; }
+
+    /* ─── SIDEBAR ────────────────────────────────────────── */
+    .sidebar {
+      width: 280px; flex-shrink: 0;
+      background: var(--bg-surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    @media (max-width: 768px) { .sidebar { display: none; } }
+    .sidebar-header { padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
+    .sidebar-header h3 { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); font-weight: 600; }
+    .sidebar-content { flex: 1; overflow-y: auto; padding: 12px; }
+    .sidebar-section { margin-bottom: 20px; }
+    .sidebar-section-title { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); font-weight: 600; padding: 0 8px 8px; }
+
+    .stat-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 8px; }
+    .stat-value { font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--gold); line-height: 1; }
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    #source-list { display: flex; flex-direction: column; gap: 8px; }
+    .source-card {
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 12px 14px; cursor: pointer; transition: all var(--transition); animation: slideIn .3s ease;
+    }
+    .source-card:hover { border-color: var(--gold); }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .source-name { font-size: 12px; font-weight: 500; color: var(--text-primary); margin-bottom: 6px; line-height: 1.4; }
+    .source-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .source-tag { font-family: var(--mono); font-size: 9px; padding: 2px 6px; background: var(--gold-dim); border: 1px solid rgba(212,175,85,.2); border-radius: 3px; color: var(--gold); }
+    .source-sim { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-top: 6px; }
+    .no-sources { font-size: 12px; color: var(--text-muted); text-align: center; padding: 20px 0; font-style: italic; }
+
+    /* ─── CHAT AREA ──────────────────────────────────────── */
+    .chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .messages-area { flex: 1; overflow-y: auto; padding: 32px 24px; display: flex; flex-direction: column; gap: 0; }
+
+    .welcome { margin: auto; text-align: center; max-width: 520px; padding: 40px 20px; }
+    .welcome-glyph { font-family: var(--serif); font-size: 64px; color: var(--gold); opacity: .6; line-height: 1; margin-bottom: 20px; }
+    .welcome h1 { font-family: var(--serif); font-size: 32px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; line-height: 1.2; }
+    .welcome p { font-size: 14px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 28px; }
+    .welcome-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chip { padding: 8px 16px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; color: var(--text-secondary); cursor: pointer; transition: all var(--transition); }
+    .chip:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-glow); }
+
+    .message-row { display: flex; gap: 12px; padding: 10px 0; animation: fadeUp .3s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .message-row.user { flex-direction: row-reverse; }
+
+    .avatar { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; font-family: var(--serif); }
+    .avatar.user-av { background: var(--gold-dim); border: 1px solid var(--gold); color: var(--gold); }
+    .avatar.ai-av { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); }
+
+    .bubble { max-width: 72%; padding: 14px 18px; border-radius: var(--radius-lg); font-size: 14px; line-height: 1.75; position: relative; }
+    .user .bubble { background: var(--user-bubble); border: 1px solid var(--border); border-top-right-radius: 4px; }
+    .ai .bubble { background: var(--ai-bubble); border: 1px solid var(--border); border-top-left-radius: 4px; }
+    .bubble strong, .bubble b { font-weight: 600; color: var(--text-primary); }
+    .bubble code { font-family: var(--mono); font-size: 12px; background: var(--bg-elevated); padding: 1px 5px; border-radius: 4px; color: var(--gold); }
+
+    .section-block { margin-bottom: 14px; padding-left: 12px; border-left: 2px solid var(--gold); }
+    .section-title { font-family: var(--serif); font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+    .section-body { font-size: 13.5px; color: var(--text-primary); line-height: 1.8; }
+
+    .case-pill {
+      display: inline-block; font-family: var(--mono); font-size: 10px;
+      background: var(--gold-dim); border: 1px solid rgba(212,175,85,.3);
+      color: var(--gold); padding: 2px 8px; border-radius: 4px; margin: 0 2px;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .case-pill:hover { background: rgba(212,175,85,.3); box-shadow: 0 0 8px rgba(212,175,85,.2); }
+
+    .conf-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-family: var(--mono); font-size: 10px; font-weight: 500; margin-top: 10px; }
+    .conf-badge.high   { background: rgba(39,174,96,.12);  color: var(--green); border: 1px solid rgba(39,174,96,.3); }
+    .conf-badge.medium { background: rgba(230,126,34,.12); color: var(--amber); border: 1px solid rgba(230,126,34,.3); }
+    .conf-badge.low    { background: rgba(192,57,43,.12);  color: var(--red);   border: 1px solid rgba(192,57,43,.3); }
+
+    .warn-bubble { background: rgba(192,57,43,.08); border: 1px solid rgba(192,57,43,.25); border-radius: var(--radius-md); padding: 14px 16px; font-size: 13px; line-height: 1.7; }
+    .warn-bubble .warn-title { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--red); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+
+    .message-time { font-size: 10px; color: var(--text-muted); margin-top: 6px; font-family: var(--mono); }
+    .user .message-time { text-align: right; }
+
+    .typing-row { display: flex; gap: 12px; padding: 10px 0; align-items: flex-start; }
+    .typing-bubble { background: var(--ai-bubble); border: 1px solid var(--border); border-radius: var(--radius-lg); border-top-left-radius: 4px; padding: 14px 18px; display: flex; align-items: center; gap: 5px; }
+    .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); opacity: .4; animation: typingBounce 1.2s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes typingBounce { 0%, 100% { transform: translateY(0); opacity: .4; } 50% { transform: translateY(-5px); opacity: 1; } }
+
+    /* ─── INPUT BAR ──────────────────────────────────────── */
+    .input-area { border-top: 1px solid var(--border); background: var(--bg-surface); padding: 16px 24px; }
+    .input-wrapper {
+      max-width: 860px; margin: 0 auto;
+      display: flex; align-items: flex-end; gap: 10px;
+      background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 10px 14px; transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .input-wrapper:focus-within { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--gold-glow); }
+    #chat-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-family: var(--sans); font-size: 14px; color: var(--text-primary);
+      resize: none; max-height: 160px; min-height: 24px; line-height: 1.6; caret-color: var(--gold);
+    }
+    #chat-input::placeholder { color: var(--text-muted); }
+    #send-btn {
+      width: 36px; height: 36px; border-radius: 8px; background: var(--gold); border: none;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all var(--transition); color: #0d0e12;
+    }
+    #send-btn:hover { transform: scale(1.06); }
+    #send-btn:disabled { background: var(--bg-elevated); color: var(--text-muted); cursor: not-allowed; transform: none; }
+    #send-btn svg { width: 16px; height: 16px; }
+    .input-hint { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 8px; font-family: var(--mono); }
+
+    /* ─── MODAL ──────────────────────────────────────────── */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; max-width: 500px; width: 90%; animation: modalIn .25s ease; max-height: 80vh; overflow-y: auto; }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-title { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--text-primary); }
+    .modal-field { margin-bottom: 12px; }
+    .modal-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: 4px; }
+    .modal-value { font-size: 13px; color: var(--text-primary); line-height: 1.6; }
+    .modal-buttons { margin-top: 20px; display: flex; gap: 10px; flex-direction: column; }
+    .modal-button { padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 13px; font-family: var(--sans); font-weight: 500; transition: all var(--transition); border: 1px solid; }
+    .modal-button.primary { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+    .modal-button.primary:hover { background: var(--gold); color: var(--bg-base); }
+    .modal-button.secondary { background: var(--bg-elevated); border-color: var(--border); color: var(--text-secondary); }
+    .modal-button.secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+    .divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+    /* ─── PDF VIEWER MODAL ─────────────────────────────── */
+    .pdf-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+    .pdf-item {
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 12px 14px; cursor: pointer; transition: all var(--transition); display: flex; align-items: center; gap: 10px;
+    }
+    .pdf-item:hover { border-color: var(--gold); background: rgba(212,175,85,.05); }
+    .pdf-icon { font-size: 16px; flex-shrink: 0; }
+    .pdf-name { flex: 1; font-size: 13px; color: var(--text-primary); word-break: break-word; }
+    .pdf-loading { text-align: center; padding: 20px; color: var(--text-muted); font-style: italic; }
+    .pdf-empty { text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="logo-glyph">⚖</div>
+    <div class="brand">
+      Lex
+      <span>Kerala High Court · Legal AI</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-badge">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connecting…</span>
+    </div>
+    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">🌙</button>
+    <button class="btn-new" id="new-chat-btn">+ New Chat</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header"><h3>Database</h3></div>
+    <div class="sidebar-content">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Stats</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-cases">—</div>
+            <div class="stat-label">Cases</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-chunks">—</div>
+            <div class="stat-label">Chunks</div>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Referenced Cases</div>
+        <div id="source-list">
+          <div class="no-sources">Sources appear here after each query.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CHAT -->
+  <div class="chat-container">
+    <div class="messages-area" id="messages">
+      <div class="welcome" id="welcome-screen">
+        <div class="welcome-glyph">⚖</div>
+        <h1>Ask about Kerala High Court Cases</h1>
+        <p>This assistant retrieves answers <em>strictly</em> from indexed judgments. It will refuse to answer questions it cannot ground in the case database.</p>
+        <div class="welcome-chips">
+          <div class="chip" onclick="fillInput('Udayappara Chandran Chalil Chandran v State of Kerala verdict')">Udayappara Chandran case</div>
+          <div class="chip" onclick="fillInput('Cases involving IPC Section 302 murder conviction')">IPC 302 cases</div>
+          <div class="chip" onclick="fillInput('What are the acquittal cases in the database')">Acquittal cases</div>
+          <div class="chip" onclick="fillInput('Cases related to bail and custody Kerala')">Bail & custody</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INPUT BAR -->
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea id="chat-input" rows="1" placeholder="Ask about a case, verdict, section, or judgment…"></textarea>
+        <button id="send-btn" disabled title="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 2L11 13M22 2L15 22 11 13 2 9l20-7z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Grounded answers only · No hallucinations · Enter to send · Shift+Enter for newline</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- CASE DETAILS MODAL -->
+<div class="modal-backdrop" id="case-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Case Details</div>
+    <div id="modal-body"></div>
+    <div class="modal-buttons">
+      <button class="modal-button primary" id="view-docs-btn" style="display:none;">📄 View Documents</button>
+      <button class="modal-button secondary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF DOCUMENTS MODAL -->
+<div class="modal-backdrop" id="pdf-modal">
+  <div class="modal">
+    <div class="modal-title" id="pdf-modal-title">📄 Case Documents</div>
+    <div id="pdf-body"></div>
+    <div class="modal-buttons">
+      <button class="modal-button secondary" onclick="closePdfModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+let sessionId = null;
+let isLoading = false;
+let isDark    = true;
+const API_BASE = window.location.origin;
+const CASE_NAME_MAP = {};
+
+// ── BOOT ───────────────────────────────────────────────────────
+(async function init() {
+  await checkHealth();
+  setInterval(checkHealth, 30000);
+  await startSession();
+  setupInput();
+  applyTheme();
+})();
+
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API_BASE}/health`);
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    const isOnline = d.services && d.services.ollama === "✓";
+    document.getElementById('status-dot').className     = 'status-dot' + (isOnline ? '' : ' offline');
+    document.getElementById('status-text').textContent  = isOnline ? 'Online' : 'LLM offline';
+    document.getElementById('stat-cases').textContent   = d.database?.cases ?? '—';
+    document.getElementById('stat-chunks').textContent  = d.database?.chunks ?? '—';
+  } catch {
+    document.getElementById('status-dot').className    = 'status-dot offline';
+    document.getElementById('status-text').textContent = 'Offline';
+  }
+}
+
+async function startSession() {
+  try {
+    const r  = await fetch(`${API_BASE}/session/new`, { method: 'POST' });
+    const d  = await r.json();
+    sessionId = d.session_id;
+  } catch {
+    sessionId = crypto.randomUUID();
+  }
+}
+
+function setupInput() {
+  const input   = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+    sendBtn.disabled = !input.value.trim();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!sendBtn.disabled && !isLoading) sendMessage();
+    }
+  });
+
+  sendBtn.addEventListener('click', () => {
+    if (!isLoading) sendMessage();
+  });
+}
+
+// ── SEND MESSAGE ───────────────────────────────────────────────
+async function sendMessage() {
+  const input    = document.getElementById('chat-input');
+  const question = input.value.trim();
+  if (!question || isLoading) return;
+
+  hideWelcome();
+  isLoading = true;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  appendMessage('user', question);
+  const typingId = showTyping();
+
+  try {
+    const resp = await fetch(`${API_BASE}/query`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ question, session_id: sessionId }),
+    });
+
+    removeTyping(typingId);
+
+    if (!resp.ok) { appendError('Server error. Please try again.'); return; }
+
+    const data = await resp.json();
+    if (data.session_id) sessionId = data.session_id;
+
+    if (data.status === 'REJECTED_LOW_CONFIDENCE') {
+      appendLowConfidence(data.answer, data.confidence);
+    } else {
+      appendAIMessage(data.answer, data.cases, data.confidence);
+      updateSources(data.cases || []);
+      cacheCaseNames(data.cases || []);
+    }
+  } catch (err) {
+    removeTyping(typingId);
+    appendError('Network error. Is the server running?');
+  } finally {
+    isLoading = false;
+  }
+}
+
+function cacheCaseNames(cases) {
+  cases.forEach(c => {
+    if (c.case_id && c.case_name) {
+      CASE_NAME_MAP[c.case_id] = c.case_name;
+    }
+  });
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcome-screen');
+  if (w) w.remove();
+}
+
+function appendMessage(role, text) {
+  const area = document.getElementById('messages');
+  const row  = document.createElement('div');
+  row.className = `message-row ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role === 'user' ? 'user-av' : 'ai-av'}`;
+  avatar.textContent = role === 'user' ? 'U' : '⚖';
+
+  const right  = document.createElement('div');
+  const bubble = document.createElement('div');
+  bubble.className  = 'bubble';
+  bubble.textContent = text;
+
+  const time = document.createElement('div');
+  time.className    = 'message-time';
+  time.textContent  = now();
+
+  right.appendChild(bubble);
+  right.appendChild(time);
+  row.appendChild(avatar);
+  row.appendChild(right);
+  area.appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function appendAIMessage(rawText, cases, confidence) {
+  const area   = document.getElementById('messages');
+  const row    = document.createElement('div');
+  row.className = 'message-row ai';
+
+  const avatar = document.createElement('div');
+  avatar.className  = 'avatar ai-av';
+  avatar.textContent = '⚖';
+
+  const right  = document.createElement('div');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = renderStructured(rawText);
+
+  const conf = confidence != null ? Math.round(confidence * 100) : null;
+  if (conf !== null) {
+    const level = conf >= 70 ? 'high' : conf >= 50 ? 'medium' : 'low';
+    const badge = document.createElement('div');
+    badge.className = `conf-badge ${level}`;
+    badge.innerHTML = `<span>●</span> ${level.toUpperCase()} CONFIDENCE ${conf}%`;
+    bubble.appendChild(badge);
+  }
+
+  const time = document.createElement('div');
+  time.className   = 'message-time';
+  time.textContent = now();
+
+  right.appendChild(bubble);
+  right.appendChild(time);
+  row.appendChild(avatar);
+  row.appendChild(right);
+  area.appendChild(row);
+  scrollBottom();
+}
+
+function appendLowConfidence(text, confidence) {
+  const area   = document.getElementById('messages');
+  const row    = document.createElement('div');
+  row.className = 'message-row ai';
+
+  const avatar = document.createElement('div');
+  avatar.className  = 'avatar ai-av';
+  avatar.textContent = '⚖';
+
+  const right  = document.createElement('div');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const conf = Math.round((confidence || 0) * 100);
+  const warn = document.createElement('div');
+  warn.className = 'warn-bubble';
+  warn.innerHTML = `
+    <div class="warn-title">⚠ INSUFFICIENT CONFIDENCE (${conf}%)</div>
+    <div>${escHtml(text.replace(/^⚠️.*?\n\n/, ''))}</div>`;
+  bubble.appendChild(warn);
+
+  const time = document.createElement('div');
+  time.className   = 'message-time';
+  time.textContent = now();
+
+  right.appendChild(bubble);
+  right.appendChild(time);
+  row.appendChild(avatar);
+  row.appendChild(right);
+  area.appendChild(row);
+  scrollBottom();
+}
+
+function appendError(msg) {
+  const area   = document.getElementById('messages');
+  const row    = document.createElement('div');
+  row.className = 'message-row ai';
+
+  const avatar = document.createElement('div');
+  avatar.className  = 'avatar ai-av';
+  avatar.textContent = '⚖';
+
+  const right  = document.createElement('div');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = `<div class="warn-bubble"><div class="warn-title">⚠ Error</div>${escHtml(msg)}</div>`;
+
+  right.appendChild(bubble);
+  row.appendChild(avatar);
+  row.appendChild(right);
+  area.appendChild(row);
+  scrollBottom();
+}
+
+const SECTIONS = ['RELEVANT CASES', 'CASE UNDERSTANDING', 'LEGAL ISSUES', 'ANALYSIS', 'DECISION', 'CONFIDENCE'];
+
+function renderStructured(text) {
+  const found = SECTIONS.some(s =>
+    text.toUpperCase().includes(`[${s}]`) || text.toUpperCase().includes(`**[${s}]**`) || text.toUpperCase().includes(`**${s}**`)
+  );
+
+  if (!found) {
+    return `<div class="section-body">${linkCases(escHtml(text))}</div>`;
+  }
+
+  let result = '';
+
+  for (let i = 0; i < SECTIONS.length; i++) {
+    const sec  = SECTIONS[i];
+    const next = SECTIONS[i + 1];
+
+    const patterns = [`**[${sec}]**`, `[${sec}]`, `**${sec}**`];
+
+    let start    = -1;
+    let matchLen = 0;
+    for (const p of patterns) {
+      const idx = text.toUpperCase().indexOf(p.toUpperCase());
+      if (idx !== -1) { start = idx; matchLen = p.length; break; }
+    }
+    if (start === -1) continue;
+
+    let content = text.slice(start + matchLen);
+
+    if (next) {
+      const nextPatterns = [`**[${next}]**`, `[${next}]`, `**${next}**`];
+      for (const p of nextPatterns) {
+        const end = content.toUpperCase().indexOf(p.toUpperCase());
+        if (end !== -1) { content = content.slice(0, end); break; }
+      }
+    }
+
+    result += `
+      <div class="section-block">
+        <div class="section-title">${sec}</div>
+        <div class="section-body">${linkCases(escHtml(content.trim()))}</div>
+      </div>`;
+  }
+
+  return result || `<div class="section-body">${linkCases(escHtml(text))}</div>`;
+}
+
+function linkCases(html) {
+  html = html.replace(/\[([A-Za-z0-9_\s.v]+)\]/g, (match, name) => {
+    return `<span class="case-pill" onclick="openPdfViewer('${escHtml(name)}')" title="Click to view PDF">${escHtml(name)}</span>`;
+  });
+
+  return html;
+}
+
+function escHtml(s) {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
+}
+
+function showTyping() {
+  const area = document.getElementById('messages');
+  const id   = 'typing-' + Date.now();
+  const row  = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = id;
+  row.innerHTML = `
+    <div class="avatar ai-av">⚖</div>
+    <div class="typing-bubble">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>`;
+  area.appendChild(row);
+  scrollBottom();
+  return id;
+}
+
+function removeTyping(id) {
+  document.getElementById(id)?.remove();
+}
+
+function updateSources(cases) {
+  const list = document.getElementById('source-list');
+  if (!cases || cases.length === 0) {
+    list.innerHTML = '<div class="no-sources">No sources for this query.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  cases.forEach(c => {
+    const card     = document.createElement('div');
+    card.className = 'source-card';
+    card.onclick   = () => showCaseFromData(c);
+
+    const sections = (c.sections || []).slice(0, 3).map(s =>
+      `<span class="source-tag">${escHtml(s)}</span>`).join('');
+
+    const sim = c.similarity > 0
+      ? `${Math.round(c.similarity * 100)}% match`
+      : 'keyword match';
+
+    const caseNum = c.case_number ? `<div style="font-family:var(--mono);font-size:9px;color:var(--text-muted);margin-bottom:4px">${escHtml(c.case_number)}</div>` : '';
+    const judges = c.judges ? `<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px">👨‍⚖️ ${escHtml(c.judges)}</div>` : '';
+    const verdict = c.verdict ? `<div style="font-size:10px;color:var(--green);margin-bottom:4px">✓ ${escHtml(c.verdict)}</div>` : '';
+
+    card.innerHTML = `
+      <div class="source-name">${escHtml(c.case_name || c.case_id)}</div>
+      ${caseNum}
+      ${judges}
+      ${verdict}
+      <div class="source-tags">${sections}</div>
+      <div class="source-sim">${sim}</div>`;
+    list.appendChild(card);
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CASE MODAL FLOW: Click Case → View Details → View Documents → PDF Modal
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+async function showCase(caseId) {
+  try {
+    const r = await fetch(`${API_BASE}/metadata/${caseId}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    showCaseFromData({ case_id: caseId, ...d });
+  } catch (e) {
+    console.error('showCase error', e);
+  }
+}
+
+// STEP 1: Show case details modal
+function showCaseFromData(c) {
+  document.getElementById('modal-title').textContent = c.case_name || c.case_id || 'Case Details';
+
+  const secs = Array.isArray(c.sections)
+    ? c.sections.join(', ')
+    : (c.sections || '—');
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-field">
+      <div class="modal-label">Case Number</div>
+      <div class="modal-value" style="font-family:var(--mono);font-size:12px">${escHtml(c.case_number || c.case_id || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Case Type</div>
+      <div class="modal-value">${escHtml(c.case_type || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Year · Date</div>
+      <div class="modal-value">${escHtml(c.year || '—')} · ${escHtml(c.date || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Court</div>
+      <div class="modal-value">${escHtml(c.court || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Judge(s)</div>
+      <div class="modal-value">${escHtml(c.judges || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Sections Involved</div>
+      <div class="modal-value" style="font-family:var(--mono);font-size:12px">${escHtml(secs)}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Verdict</div>
+      <div class="modal-value">${escHtml(c.verdict || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Appeal Order</div>
+      <div class="modal-value">${escHtml(c.appeal_order || '—')}</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Court Reasoning</div>
+      <div class="modal-value">${escHtml(c.court_reasoning || c.reasoning || '—')}</div>
+    </div>`;
+
+  // STEP 2: Setup "View Documents" button
+  const viewBtn = document.getElementById('view-docs-btn');
+  if (c.case_name) {
+    viewBtn.style.display = 'block';
+    viewBtn.onclick = () => {
+      closeModal();
+      openPdfViewer(c.case_name);
+    };
+  } else {
+    viewBtn.style.display = 'none';
+  }
+
+  document.getElementById('case-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('case-modal').classList.remove('open');
+}
+
+document.getElementById('case-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// STEP 3: Open PDF documents modal
+async function openPdfViewer(caseName) {
+  const modal = document.getElementById('pdf-modal');
+  const body = document.getElementById('pdf-body');
+  
+  document.getElementById('pdf-modal-title').textContent = `📄 Documents: ${caseName}`;
+  body.innerHTML = '<div class="pdf-loading">Loading documents...</div>';
+  modal.classList.add('open');
+
+  try {
+    const r = await fetch(`${API_BASE}/list-pdfs?case_name=${encodeURIComponent(caseName)}`);
+    if (!r.ok) throw new Error('Failed to list PDFs');
+    
+    const data = await r.json();
+    const pdfs = data.pdfs || [];
+
+    if (pdfs.length === 0) {
+      body.innerHTML = '<div class="pdf-empty">No documents found for this case.</div>';
+      return;
+    }
+
+    let html = '<div class="pdf-list">';
+    pdfs.forEach(pdf => {
+      html += `
+        <div class="pdf-item" onclick="openPdf('${escHtml(pdf.path)}')">
+          <div class="pdf-icon">📄</div>
+          <div class="pdf-name">${escHtml(pdf.name)}</div>
+        </div>`;
+    });
+    html += '</div>';
+    body.innerHTML = html;
+  } catch (err) {
+    body.innerHTML = `<div class="pdf-empty">Error loading documents: ${escHtml(err.message)}</div>`;
+  }
+}
+
+// STEP 4: Open PDF in new tab
+function openPdf(pdfPath) {
+  window.open(`${API_BASE}/pdf/${encodeURIComponent(pdfPath)}`, '_blank');
+}
+
+function closePdfModal() {
+  document.getElementById('pdf-modal').classList.remove('open');
+}
+
+document.getElementById('pdf-modal').addEventListener('click', function(e) {
+  if (e.target === this) closePdfModal();
+});
+
+// ── THEME ──────────────────────────────────────────────────────
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('theme-toggle').textContent = isDark ? '🌙' : '☀️';
+}
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  isDark = !isDark;
+  applyTheme();
+});
+
+// ── NEW CHAT ───────────────────────────────────────────────────
+document.getElementById('new-chat-btn').addEventListener('click', async () => {
+  if (sessionId) {
+    try { await fetch(`${API_BASE}/session/${sessionId}`, { method: 'DELETE' }); } catch {}
+  }
+  await startSession();
+
+  const area = document.getElementById('messages');
+  area.innerHTML = '';
+
+  const w = document.createElement('div');
+  w.className = 'welcome';
+  w.id = 'welcome-screen';
+  w.innerHTML = `
+    <div class="welcome-glyph">⚖</div>
+    <h1>Ask about Kerala High Court Cases</h1>
+    <p>This assistant retrieves answers <em>strictly</em> from indexed judgments. It will refuse to answer questions it cannot ground in the case database.</p>
+    <div class="welcome-chips">
+      <div class="chip" onclick="fillInput('Udayappara Chandran Chalil Chandran v State of Kerala verdict')">Udayappara Chandran case</div>
+      <div class="chip" onclick="fillInput('Cases involving IPC Section 302 murder conviction')">IPC 302 cases</div>
+      <div class="chip" onclick="fillInput('What are the acquittal cases in the database')">Acquittal cases</div>
+      <div class="chip" onclick="fillInput('Cases related to bail and custody Kerala')">Bail & custody</div>
+    </div>`;
+  area.appendChild(w);
+
+  document.getElementById('source-list').innerHTML =
+    '<div class="no-sources">Sources appear here after each query.</div>';
+});
+
+// ── UTILITIES ────────────────────────────────────────────────────
+function fillInput(text) {
+  const input = document.getElementById('chat-input');
+  input.value = text;
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+function scrollBottom() {
+  const area = document.getElementById('messages');
+  area.scrollTop = area.scrollHeight;
+}
+
+function now() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+</script>
+</body>
+</html>
